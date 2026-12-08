@@ -1,0 +1,13 @@
+{
+  "base": "develop",
+  "projects": [
+    {
+      "dir": "frontend",
+      "commands": ["npx tsc --noEmit", "npm run lint", "npm run format:check", "npm test"]
+    },
+    {
+      "dir": "backend",
+      "commands": ["npm run typecheck", "npm run format:check"]
+    }
+  ]
+}
