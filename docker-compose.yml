@@ -39,6 +39,8 @@ services:
       mysql:
         condition: service_healthy
     environment:
+      # Dockerfile ставит production; локально оставляем development, чтобы работал запасной JWT_SECRET
+      NODE_ENV: development
       PORT: 4000
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
