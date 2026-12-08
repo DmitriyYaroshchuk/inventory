@@ -27,6 +27,11 @@ jobs:
 
       - run: npm ci
 
+      # Next.js 16 генерирует типы PageProps и LayoutProps в .next/types.
+      # В чистой копии их нет, и без этого шага tsc падает
+      - run: npx next typegen
+        if: matrix.app == 'frontend'
+
       # Типы: у frontend нет скрипта typecheck, поэтому tsc напрямую — работает для обоих
       - run: npx tsc --noEmit
       - run: npm run lint --if-present # есть только во frontend

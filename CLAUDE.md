@@ -42,7 +42,7 @@ db/             # схема и seed (применяются при первом
 
 | Что | frontend | backend |
 |---|---|---|
-| Типы | `npx tsc --noEmit` | `npm run typecheck` |
+| Типы | `npx next typegen`, затем `npx tsc --noEmit` (в чистой копии без typegen нет типов `PageProps`) | `npm run typecheck` |
 | Линтер | `npm run lint` | — |
 | Форматирование | `npm run format:check` (исправить: `npm run format`) | `npm run format:check` |
 | Тесты | `npm test` | — |
