@@ -1,5 +1,7 @@
 # Inventory — Orders & Products
 
+[![CI](https://github.com/DmitriyYaroshchuk/inventory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DmitriyYaroshchuk/inventory/actions/workflows/ci.yml)
+
 Веб-приложение для учёта приходов (Orders) и продуктов (Products): приходы с деталями, добавление и удаление приходов и продуктов, группы продуктов по типам, статистика, карта складов, список пользователей, настройки профиля, поиск, светлая и тёмная темы, онлайн-счётчик вкладок и два языка интерфейса.
 
 - **Демо:** <https://inventory-olive-two.vercel.app>
