@@ -46,6 +46,11 @@ const resolveJwtSecret = (): string => {
   return secret;
 };
 
+// Общий секрет с сервером Next.js: с ним backend доверяет заголовку X-Client-IP (реальный IP
+// пользователя за Vercel). Необязательный: пустое значение = заголовку никогда не доверяем.
+// Значение нигде не выводим
+const resolveInternalApiKey = (): string => (process.env.INTERNAL_API_KEY ?? '').trim();
+
 export const config = {
   port: toNumber(process.env.PORT, 4000),
   corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:5173')
@@ -54,6 +59,7 @@ export const config = {
     .filter(Boolean),
   jwtSecret: resolveJwtSecret(),
   jwtExpiresIn: '7d' as const,
+  internalApiKey: resolveInternalApiKey(),
   db: {
     host: process.env.DB_HOST ?? 'localhost',
     port: toNumber(process.env.DB_PORT, 3306),
