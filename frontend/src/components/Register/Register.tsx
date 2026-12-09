@@ -53,11 +53,14 @@ const Register = () => {
   const errors = validate(values, tValidation);
   const hasErrors = Object.keys(errors).length > 0;
 
-  const serverError = registerError
-    ? registerError === 'emailTaken'
-      ? t('emailTaken')
-      : t('registerError')
-    : null;
+  const getServerError = (error: string | null) => {
+    if (!error) return null;
+    if (error === 'emailTaken') return t('emailTaken');
+    if (error === 'tooManyRequests') return t('tooManyRequests');
+    return t('registerError');
+  };
+
+  const serverError = getServerError(registerError);
 
   const handleChange = (field: keyof FormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));

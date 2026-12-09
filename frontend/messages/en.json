@@ -157,7 +157,8 @@
     "registering": "Signing up...",
     "invalidCredentials": "Invalid email or password",
     "emailTaken": "This email is already registered",
-    "registerError": "Failed to sign up"
+    "registerError": "Failed to sign up",
+    "tooManyRequests": "Too many attempts. Please try again later"
   },
   "statistics": {
     "title": "Statistics",

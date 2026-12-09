@@ -28,7 +28,7 @@ const validate = (email: string, password: string, t: ValidationTranslator): For
 
 const Login = () => {
   const [isPending, startTransition] = useTransition();
-  const [isError, setIsError] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -38,6 +38,12 @@ const Login = () => {
   const errors = validate(email, password, tValidation);
   const hasErrors = Object.keys(errors).length > 0;
 
+  const serverError = loginError
+    ? loginError === 'tooManyRequests'
+      ? t('tooManyRequests')
+      : t('invalidCredentials')
+    : null;
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitted(true);
@@ -45,7 +51,7 @@ const Login = () => {
 
     startTransition(async () => {
       const error = await loginAction(email.trim(), password);
-      setIsError(Boolean(error));
+      setLoginError(error);
     });
   };
 
@@ -92,7 +98,7 @@ const Login = () => {
           )}
         </div>
 
-        {isError && <div className="alert alert-danger">{t('invalidCredentials')}</div>}
+        {serverError && <div className="alert alert-danger">{serverError}</div>}
 
         <button type="submit" className="btn btn-success w-100" disabled={isPending}>
           {isPending ? t('loggingIn') : t('login')}
