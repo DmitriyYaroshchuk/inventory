@@ -6,12 +6,15 @@ import { apiSend } from '@/services/server-api';
 import { deleteAuthToken, setAuthToken } from '@/lib/auth';
 import type { AuthResponse } from '@/types';
 
-type AuthError = 'invalidCredentials' | 'emailTaken' | 'unknown';
+export type AuthError = 'invalidCredentials' | 'emailTaken' | 'tooManyRequests' | 'unknown';
+
+const TOO_MANY_REQUESTS = 429;
 
 export const loginAction = async (email: string, password: string): Promise<AuthError> => {
   const response = await apiSend('/auth/login', { method: 'POST', body: { email, password } });
 
   if (!response.ok) {
+    if (response.status === TOO_MANY_REQUESTS) return 'tooManyRequests';
     return response.status === 401 ? 'invalidCredentials' : 'unknown';
   }
 
@@ -31,6 +34,7 @@ export const registerAction = async (
   });
 
   if (!response.ok) {
+    if (response.status === TOO_MANY_REQUESTS) return 'tooManyRequests';
     return response.status === 409 ? 'emailTaken' : 'unknown';
   }
 

@@ -1,17 +1,38 @@
+import { headers } from 'next/headers';
 import { API_URL } from '@/services/api';
 import type { OrderDetails, OrderSummary, Product, ProductGroup, UserListItem } from '@/types';
 
-const buildHeaders = (token?: string | null, hasBody = false) => {
-  const headers = new Headers();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  if (hasBody) headers.set('Content-Type', 'application/json');
-  return headers;
+// IP пользователя из входящего запроса: первое значение X-Forwarded-For, запасной X-Real-IP
+const getClientIp = (incoming: Headers): string | null => {
+  const forwardedFor = incoming.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwardedFor || incoming.get('x-real-ip')?.trim() || null;
+};
+
+// Backend видит IP сервера Next, а не пользователя. Чтобы лимит запросов считался по
+// пользователю, пересылаем его IP вместе с общим секретом (только серверная переменная)
+const setClientIpHeaders = async (outgoing: Headers) => {
+  const internalKey = process.env.INTERNAL_API_KEY?.trim();
+  if (!internalKey) return;
+
+  const clientIp = getClientIp(await headers());
+  if (!clientIp) return;
+
+  outgoing.set('X-Client-IP', clientIp);
+  outgoing.set('X-Internal-Key', internalKey);
+};
+
+const buildHeaders = async (token?: string | null, hasBody = false) => {
+  const outgoing = new Headers();
+  if (token) outgoing.set('Authorization', `Bearer ${token}`);
+  if (hasBody) outgoing.set('Content-Type', 'application/json');
+  await setClientIpHeaders(outgoing);
+  return outgoing;
 };
 
 export const apiGet = async <T>(path: string, token?: string | null): Promise<T> => {
   const response = await fetch(`${API_URL}/api${path}`, {
     cache: 'no-store',
-    headers: buildHeaders(token),
+    headers: await buildHeaders(token),
   });
 
   if (!response.ok) {
@@ -27,11 +48,11 @@ type SendOptions = {
   token?: string | null;
 };
 
-export const apiSend = (path: string, { method, body, token }: SendOptions) => {
+export const apiSend = async (path: string, { method, body, token }: SendOptions) => {
   return fetch(`${API_URL}/api${path}`, {
     method,
     cache: 'no-store',
-    headers: buildHeaders(token, body !== undefined),
+    headers: await buildHeaders(token, body !== undefined),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 };

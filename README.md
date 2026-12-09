@@ -1,5 +1,7 @@
 # Inventory — Orders & Products
 
+[![CI](https://github.com/DmitriyYaroshchuk/inventory/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/DmitriyYaroshchuk/inventory/actions/workflows/ci.yml)
+
 Веб-приложение для учёта приходов (Orders) и продуктов (Products): приходы с деталями, добавление и удаление приходов и продуктов, группы продуктов по типам, статистика, карта складов, список пользователей, настройки профиля, поиск, светлая и тёмная темы, онлайн-счётчик вкладок и два языка интерфейса.
 
 - **Демо:** <https://inventory-olive-two.vercel.app>
@@ -105,15 +107,16 @@ npm run ws:check      # ручная проверка онлайн-счётчи�
 
 ## Переменные окружения
 
-Примеры: `.env.example` (Docker Compose) и `backend/.env.example`.
+Примеры: `.env.example` (Docker Compose), `backend/.env.example` и `frontend/.env.example`.
 
-| Переменная                                                | Где      | Назначение                                      |
-| --------------------------------------------------------- | -------- | ----------------------------------------------- |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | backend  | подключение к MySQL                             |
-| `DB_SSL_CA`                                               | backend  | CA-сертификат облачной MySQL; локально не нужен |
-| `JWT_SECRET`                                              | backend  | секрет для подписи токенов                      |
-| `CORS_ORIGINS`                                            | backend  | адреса фронтенда через запятую                  |
-| `NEXT_PUBLIC_API_URL`                                     | frontend | адрес backend (подставляется при сборке)        |
+| Переменная                                                | Где      | Назначение                                                                                                                  |
+| --------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | backend  | подключение к MySQL                                                                                                         |
+| `DB_SSL_CA`                                               | backend  | CA-сертификат облачной MySQL; локально не нужен                                                                             |
+| `JWT_SECRET`                                              | backend  | секрет для подписи токенов; при `NODE_ENV=production` обязателен и не короче 32 символов, иначе сервер не запустится        |
+| `CORS_ORIGINS`                                            | backend  | адреса фронтенда через запятую                                                                                              |
+| `NEXT_PUBLIC_API_URL`                                     | frontend | адрес backend (подставляется при сборке)                                                                                    |
+| `INTERNAL_API_KEY`                                        | оба      | общий секрет frontend и backend (одинаковое значение, длинная случайная строка); необязательный, см. «Ограничение запросов» |
 
 ## База данных
 
@@ -148,10 +151,19 @@ npm run ws:check      # ручная проверка онлайн-счётчи�
 
 🔒 — нужен заголовок `Authorization: Bearer <token>`.
 
+### Ограничение запросов и защитные заголовки
+
+- Все ответы API идут с заголовками `helmet` (`X-Content-Type-Options: nosniff` и др.), без `X-Powered-By`.
+- `POST /api/auth/login` и `POST /api/auth/register` — не больше 10 запросов за 15 минут с одного IP.
+- Остальные `/api/*` — не больше 300 запросов за 15 минут с одного IP; `/api/health` без лимита.
+- Сверх лимита — `429` с JSON `{ "error": "..." }` и заголовками `RateLimit-*`. Счётчики хранятся в памяти процесса и сбрасываются при перезапуске.
+- Вход, регистрация и страницы ходят в API через сервер Next.js, поэтому backend видит IP Vercel, а не пользователя. Сервер Next пересылает IP пользователя в заголовке `X-Client-IP` вместе с `X-Internal-Key` (= `INTERNAL_API_KEY`). Backend верит `X-Client-IP`, только если ключ совпал; иначе лимит считается по IP соединения (`trust proxy` = 1 для прокси Render). Если `INTERNAL_API_KEY` не задан, пользователи сайта делят общий лимит по IP серверов Vercel.
+- IP пользователя сервер Next берёт из `x-forwarded-for` (запасной — `x-real-ip`). Это надёжно только за прокси, который сам выставляет эти заголовки (Vercel); если хостить Next без такого прокси, клиент может подменить IP и обойти лимит.
+
 **Socket.io:** событие `activeSessions` (число) рассылается всем клиентам при каждом подключении и отключении вкладки.
 
 ## Деплой
 
-- **Frontend** — Vercel, папка `frontend`, переменная `NEXT_PUBLIC_API_URL`.
-- **Backend** — Render (Docker из `backend/Dockerfile`), переменные из таблицы выше.
+- **Frontend** — Vercel, папка `frontend`, переменные `NEXT_PUBLIC_API_URL` и `INTERNAL_API_KEY` (только серверная, без `NEXT_PUBLIC_`).
+- **Backend** — Render (Docker из `backend/Dockerfile`), переменные из таблицы выше, `INTERNAL_API_KEY` — то же значение, что на Vercel.
 - **MySQL** — Aiven, подключение по SSL.

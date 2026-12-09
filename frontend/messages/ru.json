@@ -158,7 +158,8 @@
     "registering": "Регистрация...",
     "invalidCredentials": "Неверный email или пароль",
     "emailTaken": "Этот email уже зарегистрирован",
-    "registerError": "Не удалось зарегистрироваться"
+    "registerError": "Не удалось зарегистрироваться",
+    "tooManyRequests": "Слишком много попыток. Попробуйте позже"
   },
   "statistics": {
     "title": "Статистика",
