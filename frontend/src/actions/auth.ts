@@ -6,7 +6,7 @@ import { apiSend } from '@/services/server-api';
 import { deleteAuthToken, setAuthToken } from '@/lib/auth';
 import type { AuthResponse } from '@/types';
 
-type AuthError = 'invalidCredentials' | 'emailTaken' | 'tooManyRequests' | 'unknown';
+export type AuthError = 'invalidCredentials' | 'emailTaken' | 'tooManyRequests' | 'unknown';
 
 const TOO_MANY_REQUESTS = 429;
 

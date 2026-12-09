@@ -5,6 +5,7 @@ import type { SubmitEvent } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { registerAction } from '@/actions/auth';
+import type { AuthError } from '@/actions/auth';
 import { EMAIL_PATTERN } from '@/utils/validation';
 import AuthCard from '@/components/AuthCard/AuthCard';
 
@@ -18,6 +19,15 @@ type FormValues = {
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 type ValidationTranslator = ReturnType<typeof useTranslations<'validation'>>;
+
+type RegisterErrorKey = 'emailTaken' | 'tooManyRequests' | 'registerError';
+
+// Ошибка регистрации → ключ перевода. Остальные ошибки показываем общим текстом
+const getRegisterErrorKey = (error: AuthError): RegisterErrorKey => {
+  if (error === 'emailTaken') return 'emailTaken';
+  if (error === 'tooManyRequests') return 'tooManyRequests';
+  return 'registerError';
+};
 
 const NAME_MIN = 2;
 const PASSWORD_MIN = 6;
@@ -44,7 +54,7 @@ const validate = (
 
 const Register = () => {
   const [isPending, startTransition] = useTransition();
-  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthError | null>(null);
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const t = useTranslations('auth');
@@ -52,15 +62,6 @@ const Register = () => {
 
   const errors = validate(values, tValidation);
   const hasErrors = Object.keys(errors).length > 0;
-
-  const getServerError = (error: string | null) => {
-    if (!error) return null;
-    if (error === 'emailTaken') return t('emailTaken');
-    if (error === 'tooManyRequests') return t('tooManyRequests');
-    return t('registerError');
-  };
-
-  const serverError = getServerError(registerError);
 
   const handleChange = (field: keyof FormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }));
@@ -76,7 +77,7 @@ const Register = () => {
 
     startTransition(async () => {
       const error = await registerAction(values.name.trim(), values.email.trim(), values.password);
-      setRegisterError(error);
+      setAuthError(error);
     });
   };
 
@@ -154,7 +155,7 @@ const Register = () => {
           )}
         </div>
 
-        {serverError && <div className="alert alert-danger">{serverError}</div>}
+        {authError && <div className="alert alert-danger">{t(getRegisterErrorKey(authError))}</div>}
 
         <button type="submit" className="btn btn-success w-100" disabled={isPending}>
           {isPending ? t('registering') : t('register')}

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { EMAIL_PATTERN } from '@/utils/validation';
 import { loginAction } from '@/actions/auth';
+import type { AuthError } from '@/actions/auth';
 import AuthCard from '@/components/AuthCard/AuthCard';
 
 type ValidationTranslator = ReturnType<typeof useTranslations<'validation'>>;
@@ -13,6 +14,14 @@ type ValidationTranslator = ReturnType<typeof useTranslations<'validation'>>;
 type FormErrors = {
   email?: string;
   password?: string;
+};
+
+type LoginErrorKey = 'invalidCredentials' | 'tooManyRequests';
+
+// Ошибка входа → ключ перевода. Остальные ошибки показываем как неверные email или пароль
+const getLoginErrorKey = (error: AuthError): LoginErrorKey => {
+  if (error === 'tooManyRequests') return 'tooManyRequests';
+  return 'invalidCredentials';
 };
 
 const validate = (email: string, password: string, t: ValidationTranslator): FormErrors => {
@@ -28,7 +37,7 @@ const validate = (email: string, password: string, t: ValidationTranslator): For
 
 const Login = () => {
   const [isPending, startTransition] = useTransition();
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<AuthError | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -38,12 +47,6 @@ const Login = () => {
   const errors = validate(email, password, tValidation);
   const hasErrors = Object.keys(errors).length > 0;
 
-  const serverError = loginError
-    ? loginError === 'tooManyRequests'
-      ? t('tooManyRequests')
-      : t('invalidCredentials')
-    : null;
-
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitted(true);
@@ -51,7 +54,7 @@ const Login = () => {
 
     startTransition(async () => {
       const error = await loginAction(email.trim(), password);
-      setLoginError(error);
+      setAuthError(error);
     });
   };
 
@@ -98,7 +101,7 @@ const Login = () => {
           )}
         </div>
 
-        {serverError && <div className="alert alert-danger">{serverError}</div>}
+        {authError && <div className="alert alert-danger">{t(getLoginErrorKey(authError))}</div>}
 
         <button type="submit" className="btn btn-success w-100" disabled={isPending}>
           {isPending ? t('loggingIn') : t('login')}

@@ -34,6 +34,15 @@ describe('Login', () => {
     expect(loginActionMock).toHaveBeenCalledWith('zz-user@example.com', 'secret123');
   });
 
+  it('shows the invalid credentials text for other errors', async () => {
+    loginActionMock.mockResolvedValue('unknown');
+    renderWithIntl(<Login />);
+
+    await fillAndSubmit('Email', 'Пароль', 'Войти');
+
+    expect(await screen.findByText('Неверный email или пароль')).toBeInTheDocument();
+  });
+
   it('shows the translated "too many requests" error in Russian', async () => {
     loginActionMock.mockResolvedValue('tooManyRequests');
     renderWithIntl(<Login />);
